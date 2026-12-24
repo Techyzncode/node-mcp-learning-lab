@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { z } from "zod";
 import { executeExpression } from "./executor.js";
 import { createOAuthRouter } from "./oauth.js";
+import { registerRepoStats } from "./tools/repo-stats.js";
 
 const app = express();
 app.use(express.json({ limit: "32kb" }));
@@ -61,6 +62,9 @@ function createMcpServer() {
       }
     }
   );
+
+  // A tool that calls a real API. Copy this pattern for your own app.
+  registerRepoStats(server);
 
   // A RESOURCE is read-only context exposed by the server.
   server.registerResource(
