@@ -30,7 +30,7 @@ This is an MIT-licensed, local learning project. It is designed for developers w
 You'll see a real Node.js server, a real MCP SDK client and a complete local OAuth demonstration. No API key, AI subscription or database is required to run the lab.
 
 > [!IMPORTANT]
-> This is educational code, not a production OAuth provider or a public MCP connector. It binds to your local machine only. The consent screen does not authenticate a real user, tokens are stored in memory, and the execution tool evaluates arithmetic only. Do not expose or tunnel this server to the internet.
+> This is educational code, not a production OAuth provider or a public MCP connector. It binds to your local machine only. The consent screen does not authenticate a real user, tokens are stored in memory, and the execution tool evaluates arithmetic only. The example `repo_stats` tool calls `api.github.com`, only when you use it. Do not expose or tunnel this server to the internet.
 
 ## What you will learn
 
@@ -139,8 +139,10 @@ The host may use a language model to decide which tool to call. This learning la
 | [src/server.js](src/server.js) | Start here. Express routes, MCP server and tool registration, auth check and HTTP transport. |
 | [scripts/demo.js](scripts/demo.js) | Watch the client discover, authorize, connect and call the server. |
 | [src/oauth.js](src/oauth.js) | Understand well-known metadata, registration, PKCE and tokens. |
+| [src/tools/repo-stats.js](src/tools/repo-stats.js) | See how a tool wraps a real API, with validation, a timeout and error handling. |
 | [src/executor.js](src/executor.js) | Learn how arithmetic is tokenized, parsed and evaluated. |
 | [test/lab.test.js](test/lab.test.js) | Learn how the complete flow is tested. |
+| [test/repo-stats.test.js](test/repo-stats.test.js) | Learn how to test an API tool without the network. |
 | [package.json](package.json) | Dependencies, Node version and npm commands. |
 | [package-lock.json](package-lock.json) | Locked dependency versions for repeatable installs. |
 | [environment settings](.env.example) | Local port and base URL configuration. |
@@ -151,6 +153,7 @@ The host may use a language model to decide which tool to call. This learning la
 | Kind | Name or URI | What it does |
 | --- | --- | --- |
 | Tool | `calculate_expression` | Evaluates a restricted arithmetic expression. |
+| Tool | `repo_stats` | Returns live stats for a public GitHub repository. |
 | Resource | `learning://mcp/notes` | Returns read-only notes about MCP. |
 | Prompt | `explain-result` | Returns a message template for explaining a calculation. |
 
@@ -343,6 +346,19 @@ Choose the Streamable HTTP transport and use `http://127.0.0.1:3000/mcp` as the 
 ### Wrap a real API
 
 [`src/tools/repo-stats.js`](src/tools/repo-stats.js) calls GitHub's public API (no key needed) and returns live stats. Copy the file, change the URL, the input schema and the returned fields, then register it in `createMcpServer()`. Keep any API key in `.env`, never in code.
+
+To call it, paste this block in [scripts/demo.js](scripts/demo.js) below `const listing = await client.listTools();`, then restart the server and run the demo:
+
+```javascript
+const stats = await client.callTool({
+  name: "repo_stats",
+  arguments: { owner: "Techyzncode", repo: "node-mcp-learning-lab" }
+});
+
+console.log(stats.content[0].text);
+```
+
+You should see the repository's name, stars, forks, open issues and language. Without a key, GitHub allows only a limited number of requests per hour.
 
 ## Fork it and make it yours
 
