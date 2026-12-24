@@ -1,0 +1,21 @@
+{
+  "name": "node-mcp-learning-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An educational Node.js MCP server with Streamable HTTP, OAuth discovery, PKCE S256, and a restricted JavaScript execution tool.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "test": "node --test",
+    "demo": "node scripts/demo.js"
+  },
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "express": "^5.0.0",
+    "zod": "^3.25.0"
+  }
+}
