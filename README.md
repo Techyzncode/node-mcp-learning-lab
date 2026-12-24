@@ -1,332 +1,417 @@
-# Node MCP Learning Lab
+<p align="center">
+  <a href="https://techyzncode.com"><strong>TechyznCode</strong></a>
+</p>
 
-[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![CI](https://github.com/Techyzncode/node-mcp-learning-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Techyzncode/node-mcp-learning-lab/actions/workflows/ci.yml)
+<h1 align="center">Node MCP Learning Lab</h1>
 
-**An open-source educational starting point by TechyznCode.** Learn how MCP works, fork this repository, experiment with the code, and build your own MCP server under the MIT license.
+<p align="center">
+  Learn MCP by building it. Understand the protocol, authentication and tool execution — then create your own MCP server.
+</p>
 
-A deliberately small, annotated project for understanding how a remote MCP server fits together:
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Node.js-22.9%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22.9+">
+  <a href="https://github.com/Techyzncode/node-mcp-learning-lab/actions/workflows/ci.yml"><img src="https://github.com/Techyzncode/node-mcp-learning-lab/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
 
-- MCP over **Streamable HTTP**
-- one executable **tool**
-- one read-only **resource**
-- one reusable **prompt**
-- OAuth discovery via `.well-known`
-- Dynamic Client Registration (DCR)
-- Authorization Code + **PKCE S256 only**
-- token exchange and revocation
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="https://techyzncode.com/blog/how-mcp-works-build-server"><strong>Read the tutorial</strong></a> ·
+  <a href="#build-your-own-tool"><strong>Build your own tool</strong></a> ·
+  <a href="https://github.com/Techyzncode/node-mcp-learning-lab/fork"><strong>Fork this project</strong></a>
+</p>
 
-> **Learning/demo code, not production authentication.** OAuth state is stored in memory, there is no real user identity provider, and the consent screen is intentionally simplistic. The code executor accepts arithmetic expressions only. The server binds to loopback only. Do not expose it to the public internet or tunnel it to an external host.
+---
 
-## 1. Requirements and run
+> **New to MCP?** Start with the free TechyznCode guide: [How MCP works and how to build your own server](https://techyzncode.com/blog/how-mcp-works-build-server). Then come back here and run the code yourself.
 
-Use Node.js 22.9+ (Node 22 LTS recommended).
+This is an MIT-licensed, local learning project. It is designed for developers who want to understand what happens between an AI application and an MCP server, rather than just copy a generated project.
+
+You'll see a real Node.js server, a real MCP SDK client and a complete local OAuth demonstration. No API key, AI subscription or database is required to run the lab.
+
+> [!IMPORTANT]
+> This is educational code, not a production OAuth provider or a public MCP connector. It binds to your local machine only. The consent screen does not authenticate a real user, tokens are stored in memory, and the execution tool evaluates arithmetic only. Do not expose or tunnel this server to the internet.
+
+## What you will learn
+
+| Concept | Simple explanation |
+| --- | --- |
+| MCP | A common protocol that lets AI applications connect to external capabilities. |
+| Streamable HTTP | A transport that carries MCP messages over HTTP. |
+| Tools | Functions an MCP client can request the server to execute. |
+| Resources | Data or read-only context a client can retrieve. |
+| Prompts | Reusable message templates a client can request. |
+| JSON-RPC | The message format used to request actions and receive results. |
+| OAuth | How a client obtains permission to access the server. |
+| Well-known metadata | How a client finds the resource and authorization endpoints. |
+| PKCE S256 | How a client proves it is the same instance that started authorization. |
+| Code execution | How a validated request reaches the restricted arithmetic evaluator. |
+
+## Quick start
+
+### 1. Install the project
+
+You need [Node.js](https://nodejs.org/) 22.9 or newer (Node 22 LTS recommended) and Git. Check Node first:
+
+```bash
+node --version
+npm --version
+```
+
+These commands work in macOS, Linux and Windows PowerShell:
 
 ```bash
 git clone https://github.com/Techyzncode/node-mcp-learning-lab.git
 cd node-mcp-learning-lab
 npm ci
-cp .env.example .env
 npm start
 ```
 
-The server listens on `http://127.0.0.1:3000` by default. On Windows PowerShell use `Copy-Item .env.example .env`. The `--env-file-if-exists` flag loads configuration when starting; the defaults work without a .env file.
+The server starts at **http://127.0.0.1:3000**. Keep this terminal running. Open that URL in your browser to verify the server is alive.
 
-In a second terminal:
+The default configuration works without an environment file. For custom settings, copy `.env.example` to `.env`:
+
+**macOS / Linux / Git Bash**
+
+```bash
+cp .env.example .env
+```
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+### 2. Run your first MCP client
+
+Open a second terminal **inside the same project folder**:
 
 ```bash
 npm run demo
 ```
 
-This is a real SDK client, not a mocked tool. It locally auto-approves the **demo-only** consent form, proves wrong PKCE and code reuse are rejected, initializes MCP, lists and calls the tool, reads a resource, gets a prompt, revokes the token and checks that access is denied.
+Expected output (npm may print additional lines):
+
+```text
+1. Discovered protected resource and authorization metadata.
+2. Registered client, generated PKCE S256 and received authorization code.
+3. Exchanged code for bearer token; wrong verifier and code reuse rejected.
+4. MCP initialize, list/call tools, read resource and get prompt succeeded; result = 29.
+5. Revoked token; subsequent MCP request rejected.
+```
+
+Congratulations: you just connected an MCP client, completed OAuth authorization and called a tool. The demo automatically approves the **local teaching consent form** and revokes its token at the end.
+
+### 3. Run the tests
 
 ```bash
 npm test
 ```
 
-Tests start their own loopback server on an available port. They do not require the server started by `npm start`. GitHub Actions runs these tests on Node 22 for pushes and pull requests.
+Tests start a separate local server automatically. They cover the arithmetic parser, OAuth discovery, PKCE, MCP initialization, tool calls, resources, prompts and token revocation.
 
-## 2. Understand the architecture
+[View GitHub Actions runs](https://github.com/Techyzncode/node-mcp-learning-lab/actions). GitHub Actions tests the project; it does not deploy or host the server.
 
-```text
-AI application (MCP host)
-        |
-        | MCP client sends JSON-RPC messages
-        v
-POST /mcp  ---- Bearer access token check
-        |
-        v
-StreamableHTTPServerTransport
-        |
-        v
-McpServer
-   |       |        |
- tools  resources  prompts
-   |
- calculate_expression
-   |
- restricted expression evaluator
-```
+## How MCP works
 
-- **Host**: the AI application the user interacts with.
-- **MCP client**: the component inside the host that speaks MCP.
-- **MCP server**: this Node process; it advertises tools/resources/prompts.
-- **Transport**: moves MCP JSON-RPC messages. This project uses Streamable HTTP.
-- **Tool**: callable action (`calculate_expression`).
-- **Resource**: read-only context (`learning://mcp/notes`).
-- **Prompt**: reusable message template (`explain-result`).
-
-MCP is not the same thing as REST. The `/mcp` route carries MCP JSON-RPC messages; the SDK handles protocol framing and method dispatch.
-
-## 3. Files
-
-| File | Why it exists |
-|---|---|
-| `src/server.js` | Express app, MCP server registration, HTTP transport and auth gate |
-| `src/oauth.js` | Discovery metadata and a simplified OAuth authorization-code flow |
-| `src/executor.js` | Tokenizer and recursive-descent expression evaluator (no eval) |
-| `scripts/demo.js` | Complete local OAuth and MCP client walkthrough |
-| `test/lab.test.js` | Unit and end-to-end tests |
-| `package-lock.json` | Reproducible dependency resolution |
-| `.github/workflows/ci.yml` | Automated npm tests |
-| `.env.example` | Local configuration |
-| `package.json` | Dependencies and scripts |
-
-## 4. The `.well-known` endpoints
-
-Open these in your browser:
-
-- `GET /.well-known/oauth-authorization-server`
-- `GET /.well-known/oauth-protected-resource/mcp` (path-specific metadata)
-- `GET /.well-known/oauth-protected-resource` (root alias)
-
-The first document tells a client where the authorization, token, registration and revocation endpoints live, and advertises `code_challenge_methods_supported: ["S256"]`.
-
-The second document identifies this MCP resource and the authorization server trusted to issue tokens for it.
-
-These are **HTTP metadata endpoints**, not files sitting in a folder. The server generates the JSON at runtime.
-
-## 5. OAuth flow (simplified)
-
-1. Client reads authorization-server metadata.
-2. Client registers using `POST /oauth/register` and receives a `client_id`.
-3. Client creates a random `code_verifier`, then calculates `code_challenge = BASE64URL(SHA256(code_verifier))`.
-4. Client opens `/oauth/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `code_challenge`, `code_challenge_method=S256`, and `state`.
-5. User approves on the local demo consent page; the server redirects with a short-lived, one-use authorization code.
-6. Client posts the code, verifier, client ID and redirect URI to `/oauth/token`.
-7. Server recomputes the S256 challenge. Only a matching verifier receives a bearer token.
-8. Client calls `/mcp` with `Authorization: Bearer <access_token>`.
-9. Client can revoke the token using `POST /oauth/revoke`.
-
-The lab accepts loopback HTTP redirect URIs only. Authorization requests expire in five minutes, codes in one minute and access tokens in one hour. Client IDs, consent requests, codes and tokens use in-memory maps. An explicitly supplied resource must match the MCP endpoint. This is an educational OAuth subset, not a complete OAuth/MCP authorization implementation.
-
-The project intentionally has no `/oauth/revoke` response body. Successful revocation returns HTTP 200, including for an unknown token.
-
-### Important production gaps
-
-A real deployment must use a trusted identity provider or a carefully reviewed OAuth authorization server, durable storage, TLS, secure client/redirect validation, CSRF protections, rate limits, audit logs, token audience validation, expiry/rotation policies, and proper user authentication/consent. This demo's in-memory tokens disappear on restart. Do not treat it as a complete OAuth provider.
-
-## 6. Test discovery and the auth gate
-
-```bash
-curl -i http://127.0.0.1:3000/.well-known/oauth-authorization-server
-curl -i http://127.0.0.1:3000/.well-known/oauth-protected-resource
-curl -i -X POST http://127.0.0.1:3000/mcp \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl-test","version":"1.0"}}}'
-```
-
-The last request should receive `401` because no bearer token was supplied.
-
-## 7. Test the OAuth flow manually
-
-Register a client (replace the redirect URI with a callback server you control):
-
-```bash
-curl -X POST http://127.0.0.1:3000/oauth/register \
-  -H "Content-Type: application/json" \
-  -d '{"client_name":"local-test","redirect_uris":["http://localhost:4321/callback"]}'
-```
-
-For the rest of the flow, generate a cryptographically random verifier and S256 challenge in your client. Do not reuse verifiers. Open the authorize URL in a browser, approve, capture the `code` at the callback, and exchange it at `/oauth/token`.
-
-## 8. Connect with MCP Inspector
-
-After obtaining a valid bearer token, use the MCP Inspector's HTTP connection mode and configure the authorization header if your Inspector version supports it. The MCP endpoint is:
-
-```text
-http://127.0.0.1:3000/mcp
-```
-
-The Inspector is useful because it lets you inspect tool discovery and invoke tools without building your own MCP client first.
-
-## 9. Learn by changing one thing at a time
-
-1. Change the tool description and observe the tool list in Inspector.
-2. Add a second tool with a Zod input schema.
-3. Change the resource text and read it from the client.
-4. Add a prompt argument and inspect the returned prompt messages.
-5. Send a wrong `code_verifier`; observe `invalid_grant`.
-6. Try `code_challenge_method=plain`; observe that authorization is rejected.
-7. Revoke a token, then call `/mcp` again; observe `401`.
-
-## 10. Why code execution is intentionally restricted
-
-The tool is named `calculate_expression`, not `run_any_javascript`. It tokenizes numbers, operators, parentheses and selected Math functions, then parses addition/subtraction, multiplication/division/remainder and unary expressions in precedence order. Each stage returns a numeric value. Only approved Math functions may be invoked. Input length, token count and nesting depth are bounded; nonfinite results are rejected. There is no eval, Function, VM, shell, filesystem or network execution.
-
-Supported: `2+3*4`, `Math.sqrt(81)`, `Math.pow(2,3)`, `-(1+2)`.
-Not supported: JS statements, variables, imports, object access, exponent operator or arbitrary functions.
-
-For a genuine untrusted-code runner, use separate OS-level isolation, CPU/memory/time quotas, no network by default, a read-only filesystem and strict cleanup. A Node VM alone is not a security boundary.
-
-## 11. Trace an actual tool call (JSON-RPC)
-
-The SDK client in scripts/demo.js sends an initialization request, negotiates the version and sends the initialized notification. Then it asks for tools and calls one. These are example message bodies (the current SDK chooses the negotiated protocol version):
-
-```json
-{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
-```
-
-```json
-{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"calculate_expression","arguments":{"expression":"2 + Math.sqrt(81) * 3"}}}
-```
-
-A successful result contains text content and structuredContent with expression and numeric result 29. JSON-RPC IDs correlate each response with its request; notifications have no ID. The HTTP client sends the bearer token in the Authorization header, Content-Type application/json, and accepts application/json and text/event-stream. The SDK manages protocol details for you.
+Imagine an AI application wants to calculate something, query an API or fetch useful context. Rather than adding a custom integration for every AI application, the MCP server advertises capabilities through a common interface.
 
 ```mermaid
-sequenceDiagram
-    participant C as MCP client
-    participant S as Express /mcp
-    participant O as OAuth token store
-    participant M as MCP SDK
-    participant E as Expression evaluator
-    C->>S: POST tools/call + Bearer token
-    S->>O: Validate access token
-    O-->>S: Valid or invalid
-    S->>M: handleRequest
-    M->>M: Match registered tool and validate schema
-    M->>E: executeExpression
-    E-->>M: Numeric result
-    M-->>C: JSON-RPC result
+flowchart TD
+    H["AI application (host)"] --> C["MCP client"]
+    C -->|"JSON-RPC over Streamable HTTP"| S["Express: POST /mcp"]
+    S --> A{"Valid bearer token?"}
+    A -->|"No"| X["401 Unauthorized + discovery metadata"]
+    A -->|"Yes"| M["MCP SDK"]
+    M --> T["Tools"]
+    M --> R["Resources"]
+    M --> P["Prompts"]
+    T --> E["Restricted expression evaluator"]
 ```
 
-This lab uses stateless Streamable HTTP with JSON responses. Each POST builds a fresh transport and server. GET and DELETE return 405 because this lab has no persistent streaming sessions to open or terminate.
+The host may use a language model to decide which tool to call. This learning lab uses a Node.js client directly, so you can learn the protocol without needing a model or an external API key.
 
-## 12. Understand OAuth and PKCE with the demo
+### Follow the code
+
+| File | What to read |
+| --- | --- |
+| [src/server.js](src/server.js) | Start here. Express routes, MCP server and tool registration, auth check and HTTP transport. |
+| [scripts/demo.js](scripts/demo.js) | Watch the client discover, authorize, connect and call the server. |
+| [src/oauth.js](src/oauth.js) | Understand well-known metadata, registration, PKCE and tokens. |
+| [src/executor.js](src/executor.js) | Learn how arithmetic is tokenized, parsed and evaluated. |
+| [test/lab.test.js](test/lab.test.js) | Learn how the complete flow is tested. |
+| [package.json](package.json) | Dependencies, Node version and npm commands. |
+| [package-lock.json](package-lock.json) | Locked dependency versions for repeatable installs. |
+| [environment settings](.env.example) | Local port and base URL configuration. |
+| [CI workflow](.github/workflows/ci.yml) | Automatic npm install and test checks on GitHub. |
+
+## Tools, resources and prompts
+
+| Kind | Name or URI | What it does |
+| --- | --- | --- |
+| Tool | `calculate_expression` | Evaluates a restricted arithmetic expression. |
+| Resource | `learning://mcp/notes` | Returns read-only notes about MCP. |
+| Prompt | `explain-result` | Returns a message template for explaining a calculation. |
+
+When the client connects, it initializes the MCP session and negotiates the protocol version. Then it can discover tools with `tools/list` and call a tool using `tools/call`.
+
+Here is an example JSON-RPC request body, shown for learning:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "calculate_expression",
+    "arguments": {
+      "expression": "2 + Math.sqrt(81) * 3"
+    }
+  }
+}
+```
+
+The result includes text content and structured data. The calculation returns `29`.
+
+```json
+{
+  "expression": "2 + Math.sqrt(81) * 3",
+  "result": 29
+}
+```
+
+The SDK handles message framing, protocol negotiation, correlation IDs and method dispatch. The example uses stateless Streamable HTTP with JSON responses; the server creates a new transport for each POST. GET and DELETE on `/mcp` return 405 because this lab does not support persistent streaming sessions.
+
+### How code execution works
+
+The input first goes through the tool's Zod schema. Then the executor:
+
+1. Splits the expression into tokens.
+2. Parses operators in precedence order.
+3. Evaluates numbers and approved Math functions.
+4. Rejects unsupported tokens and nonfinite results.
+
+Try changing the expression in `scripts/demo.js` and updating the expected numeric assertion.
+
+| Accepted | Rejected |
+| --- | --- |
+| `2 + 3 * 4` | Arbitrary JS statements |
+| `Math.sqrt(81)` | `process.exit()` |
+| `Math.pow(2, 3)` | File or network operations |
+| `-(1 + 2)` | Shell commands |
+
+The evaluator has length, token count and depth limits. It does not use eval, Function, a Node VM or a shell. This is an arithmetic interpreter, **not a general-purpose JavaScript execution environment**.
+
+## OAuth and well-known discovery
+
+An unauthenticated client cannot call `POST /mcp`. The server tells it where to find resource metadata in the `WWW-Authenticate` header.
+
+With the server running, try these commands:
+
+```bash
+curl -i http://127.0.0.1:3000/.well-known/oauth-protected-resource/mcp
+curl -i http://127.0.0.1:3000/.well-known/oauth-authorization-server
+curl -i -X POST http://127.0.0.1:3000/mcp
+```
+
+On Windows PowerShell use `curl.exe` instead of `curl`. The first two return JSON; the last returns HTTP 401.
+
+### Endpoint reference
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/` | Check the server is running. |
+| GET | `/.well-known/oauth-protected-resource/mcp` | Discover the resource and authorization server. |
+| GET | `/.well-known/oauth-protected-resource` | Root alias for resource metadata. |
+| GET | `/.well-known/oauth-authorization-server` | Discover OAuth endpoints and S256 support. |
+| POST | `/oauth/register` | Register a public demo OAuth client. |
+| GET | `/oauth/authorize` | Start the local authorization and consent flow. |
+| POST | `/oauth/authorize/approve` | Submit the local demo consent decision. |
+| POST | `/oauth/token` | Exchange the authorization code and verifier for a token. |
+| POST | `/oauth/revoke` | Revoke a bearer token; returns HTTP 200. |
+| POST | `/mcp` | Execute authorized MCP JSON-RPC requests. |
+
+The well-known routes are generated JSON responses, not static configuration files.
+
+### PKCE S256 in simple language
+
+PKCE prevents a stolen authorization code alone from being enough to obtain a token. Think of the challenge as a fingerprint of a secret verifier. The client sends the fingerprint first and proves it owns the original verifier during token exchange.
+
+Try this Node.js command in your terminal:
+
+```bash
+node --input-type=module -e "import { randomBytes, createHash } from 'node:crypto'; const verifier = randomBytes(32).toString('base64url'); console.log({ verifier, challenge: createHash('sha256').update(verifier).digest('base64url') });"
+```
+
+This command generates a fresh **example** verifier and challenge locally for teaching. Never log real OAuth credentials. Only S256 is accepted by the lab; plain PKCE is rejected.
 
 ```mermaid
 sequenceDiagram
     participant C as Client
-    participant A as Authorization server
-    participant U as Local demo consent
-    participant M as MCP resource
-    C->>M: POST without token
-    M-->>C: 401 + resource metadata URL
-    C->>A: Fetch metadata and register
-    A-->>C: client_id
-    C->>C: Generate verifier and SHA-256 challenge
-    C->>A: Authorize with challenge and state
-    A->>U: Display demo consent
+    participant A as OAuth server
+    participant U as Local consent
+    participant M as MCP server
+    C->>M: Request without token
+    M-->>C: 401 + metadata URL
+    C->>A: Discover endpoints and register
+    A-->>C: client ID
+    C->>C: Create verifier, S256 challenge and state
+    C->>A: Authorization request with challenge
+    A->>U: Show consent
     U->>A: Approve
     A-->>C: Redirect with code and state
-    C->>A: Code and original verifier
-    A->>A: Recompute challenge and compare
-    A-->>C: Access token
+    C->>A: Code + original verifier
+    A->>A: Verify challenge
+    A-->>C: Bearer token
     C->>M: Authenticated tools/call
+    M-->>C: Tool result
+    C->>A: Revoke token
 ```
 
-PKCE binds the authorization code to the client instance that generated the secret verifier. The challenge is not the verifier. An intercepted code alone does not allow token exchange. The client checks state to correlate its callback. Read the following code in scripts/demo.js and reproduce it with node:
+The lab allows loopback redirect URLs only. Consent requests expire after five minutes, authorization codes after one minute and access tokens after one hour. Codes are single-use. The client checks state, verifies invalid verifiers fail and revokes its token. All in-memory data is lost on restart.
 
-```js
-import { randomBytes, createHash } from "node:crypto";
-const verifier = randomBytes(32).toString("base64url");
-const challenge = createHash("sha256").update(verifier).digest("base64url");
-```
+## Build your own tool
 
-Authorization codes, access tokens and PKCE verifiers have different responsibilities. A code is a single-use intermediate credential. A bearer token is what authorizes calls to /mcp. Never print real tokens or commit them. This lab stores no durable user accounts. Consent is demonstrative and cannot identify a real user.
+Now the fun part: create something yourself.
 
-## 13. Debugging and checkpoints
+### Step 1 — Open the server file
 
-| Symptom | What to inspect |
-|---|---|
-| 401 Unauthorized | Bearer header, token expiry and revocation; inspect WWW-Authenticate |
-| 403 Unexpected host/origin | Use 127.0.0.1 and the configured port; browser origins other than the configured origin are blocked |
-| 400 invalid_grant | Verify code, matching client ID/redirect URI, verifier, resource, expiry and reuse |
-| 405 GET or DELETE | Stateless lab accepts MCP POST only |
-| Tool not listed | Check registerTool name and MCP initialization |
-| Tool error | Inspect input validation and arithmetic grammar |
-| EADDRINUSE | Change PORT and PUBLIC_BASE_URL together |
-| Tokens suddenly invalid | Restarting the process clears in-memory state |
+Open [src/server.js](src/server.js). Find `createMcpServer()` and paste this block **inside the function, before the line `return server;`**. The file already imports Zod as `z`.
 
-Recommended learning order: run the tests, read server.js from the HTTP handler downward, add a simple tool, trace demo.js, then read oauth.js and executor.js. Use debugger breakpoints at handleMcp, the tool callback, and the token exchange handler.
-
-## 14. Production boundary
-
-Publishing source code on GitHub is different from deploying the service. This local-only lab is deliberately **not** a public ChatGPT MCP connector. For a remote connector, redesign around a real authorization server and authenticated users, HTTPS, current MCP authorization requirements, secure token audience and scope handling, durable storage with cleanup, abuse prevention, origin validation, CSRF protection and reviewed execution isolation. The sample does not implement refresh tokens, production consent, persistent identities, or all client registration/revocation policies.
-
-## 15. Fork it and build your own MCP server
-
-This project is yours to learn from and adapt. You don't need to ask us before cloning or modifying it. Keep the MIT copyright and permission notice with copies or substantial portions of the software.
-
-1. Click **Fork** on [GitHub](https://github.com/Techyzncode/node-mcp-learning-lab), or clone the upstream repository to experiment locally.
-2. Clone your fork, replace YOUR_USERNAME with your GitHub username, and create a feature branch:
-
-```bash
-git clone https://github.com/YOUR_USERNAME/node-mcp-learning-lab.git
-cd node-mcp-learning-lab
-git switch -c feat/my-first-mcp-tool
-npm ci
-```
-
-3. Open `src/server.js` and find `createMcpServer()`. Below the existing tool registration, add a second tool before the function returns the server. The existing imports already include Zod.
-
-```js
+```javascript
 server.registerTool(
   "greet_user",
   {
     description: "Return a personalized greeting.",
-    inputSchema: { name: z.string().min(1).max(80) }
+    inputSchema: {
+      name: z.string().min(1).max(80)
+    }
   },
   async ({ name }) => ({
-    content: [{ type: "text", text: `Hello, ${name}!` }]
+    content: [
+      { type: "text", text: "Hello, " + name + "!" }
+    ]
   })
 );
 ```
 
-4. Start the server with `npm start`. In another terminal run `npm run demo` to confirm the original client flow is still working. In `scripts/demo.js`, after `client.listTools()`, add a call to your new tool:
+### Step 2 — Call your new tool
 
-```js
+In [scripts/demo.js](scripts/demo.js), find `const listing = await client.listTools();` and paste this block immediately below it:
+
+```javascript
 const greeting = await client.callTool({
   name: "greet_user",
   arguments: { name: "MCP developer" }
 });
-console.log(greeting.content);
+
+console.log(greeting.content[0].text);
 ```
 
-5. Run `npm test`, add an assertion for your new tool, and commit your changes.
-6. Push your branch to your fork with `git push -u origin feat/my-first-mcp-tool`. If your fork has GitHub Actions enabled, CI can run your tests.
+### Step 3 — Run it
 
-### What to build next
+Stop the old server with Ctrl+C. Then run:
 
-- A GitHub issue tool using the GitHub API and narrowly scoped credentials.
-- A task tracker with tools to list and create tasks.
-- A read-only database query tool with strict parameterization and access controls.
-- A documentation assistant exposing your own files as MCP resources.
+```bash
+npm start
+```
 
-Start small, use schemas and handle errors. Add authentication and authorization appropriate to the data and operations before exposing any real service. Never publish credentials or expose the local demo OAuth server as a remote production connector. GitHub Actions verifies code; it does not deploy or host the MCP endpoint.
+In your other terminal:
 
-## Contributing
+```bash
+npm run demo
+```
 
-Bug reports, fixes, documentation improvements and educational examples are welcome. Keep changes small, explain what you changed, and make sure `npm test` passes before opening a pull request. Do not include private data, credentials, or real user tokens.
+Along with the normal demo output, you should now see `Hello, MCP developer!`.
 
-## License
+Run `npm test` to check that the original behavior still works. Then add your own test for the greeting tool. To reload the server automatically while editing, use `npm run dev` instead of `npm start`.
 
-[MIT License](LICENSE) — Copyright (c) 2026 TechyznCode. You may use, copy, modify, distribute and build on this software subject to the license terms. It is provided as-is, without warranty. Third-party dependencies retain their own licenses.
+<details>
+<summary><strong>Optional: inspect tools with MCP Inspector</strong></summary>
 
-## Official references
+The [official MCP Inspector](https://github.com/modelcontextprotocol/inspector) is a useful development UI for inspecting MCP servers.
 
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP server concepts and transports](https://ts.sdk.modelcontextprotocol.io/server)
-- [MCP authorization tutorial](https://modelcontextprotocol.org/docs/2026-07-28/tutorials/security/authorization)
-- [OAuth 2.0 Authorization Server Metadata (RFC 8414)](https://www.rfc-editor.org/rfc/rfc8414)
-- [OAuth 2.0 Protected Resource Metadata (RFC 9728)](https://www.rfc-editor.org/rfc/rfc9728)
-- [OAuth 2.0 PKCE (RFC 7636)](https://www.rfc-editor.org/rfc/rfc7636)
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Choose the Streamable HTTP transport and use `http://127.0.0.1:3000/mcp` as the endpoint. Authentication is required. Inspector versions differ in how they handle OAuth and custom headers, and this local educational OAuth subset is not guaranteed to support every version. If Inspector cannot authenticate, use the bundled demo client, which is tested end to end.
+
+</details>
+
+## Fork it and make it yours
+
+You can use this MIT-licensed source code as a starting point. Keep the copyright and MIT permission notice with copies or substantial parts of the software.
+
+1. [Fork this repository](https://github.com/Techyzncode/node-mcp-learning-lab/fork).
+2. Clone your fork using its GitHub clone URL.
+3. Create a branch:
+
+```bash
+git switch -c feat/my-first-mcp-tool
+npm ci
+```
+
+4. Add your own tool and test it.
+5. Commit and push your branch:
+
+```bash
+git add src/server.js scripts/demo.js
+git commit -m "Add my first MCP tool"
+git push -u origin feat/my-first-mcp-tool
+```
+
+If you want to contribute back, open a pull request to TechyznCode. Include a short explanation of your change and how to test it.
+
+### Project ideas
+
+- **GitHub assistant:** list issues using GitHub's API and narrowly scoped credentials.
+- **Task manager:** create and retrieve tasks.
+- **Documentation server:** expose your own docs as resources.
+- **Database assistant:** provide limited, parameterized, read-only queries.
+- **Developer tools:** inspect local development data that users have authorized.
+
+Start small. Add one tool at a time, define its input schema, handle errors and write a test before moving on.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Node version too old | Install Node.js 22.9+ and check `node --version`. |
+| Connection refused | Start the server in the first terminal. |
+| `401 Unauthorized` | The endpoint requires a valid bearer token; run the demo client. |
+| `403` host/origin error | Use the configured loopback URL. Other browser origins are blocked. |
+| `400 invalid_grant` | Check the code, verifier, redirect, client ID, resource, expiry and reuse. |
+| `405 Method Not Allowed` | The lab expects POST on `/mcp`, not a browser GET. |
+| `EADDRINUSE` | Set both PORT and PUBLIC_BASE_URL to a free matching port. |
+| New tool not found | Restart the server and check the registered tool name. |
+| Token suddenly invalid | Restarting the server clears in-memory OAuth state. |
+
+## Before deploying a real MCP server
+
+The lab is intentionally local-only. It is not a complete OAuth server, a hosted ChatGPT connector or an arbitrary code runner.
+
+For a production service, use real user authentication and consent, HTTPS, the current MCP authorization requirements, proper client and redirect validation, audience and scope checks, durable storage, expiry cleanup, CSRF and origin protection, auditing and abuse prevention. If you execute untrusted code, use a separate reviewed OS-level isolation boundary with resource limits and restricted filesystem and network access.
+
+## Continue learning
+
+- [TechyznCode — How MCP works and how to build a server](https://techyzncode.com/blog/how-mcp-works-build-server) — start here.
+- [Official MCP documentation](https://modelcontextprotocol.org/) — protocol concepts and specifications.
+- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) — implementation examples.
+- [OAuth authorization server metadata (RFC 8414)](https://www.rfc-editor.org/rfc/rfc8414).
+- [OAuth protected resource metadata (RFC 9728)](https://www.rfc-editor.org/rfc/rfc9728).
+- [PKCE (RFC 7636)](https://www.rfc-editor.org/rfc/rfc7636).
+
+## Contributing and license
+
+Have an improvement or a good educational example? [Open an issue](https://github.com/Techyzncode/node-mcp-learning-lab/issues) or submit a pull request. Please run `npm test` before contributing and never commit secrets, real user data or access tokens.
+
+Released under the [MIT License](LICENSE), Copyright (c) 2026 TechyznCode. Third-party dependencies retain their own licenses.
+
+---
+
+<p align="center">
+  <strong>Clone it. Understand it. Build something of your own.</strong><br>
+  Built by <a href="https://techyzncode.com">TechyznCode</a> for developers.
+</p>
