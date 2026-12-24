@@ -86,11 +86,12 @@ export function createOAuthRouter(app, baseUrl) {
   });
 
   app.post("/oauth/authorize/approve", (req, res) => {
-    const pending = app.locals.pendingAuthorizations?.get(req.body.pending_id);
+    const { pending_id, decision } = req.body ?? {};
+    const pending = app.locals.pendingAuthorizations?.get(pending_id);
     if (!pending || pending.expiresAt < Date.now()) return res.status(400).send("Authorization request expired.");
-    app.locals.pendingAuthorizations.delete(req.body.pending_id);
+    app.locals.pendingAuthorizations.delete(pending_id);
     const redirect = new URL(pending.redirect_uri);
-    if (req.body.decision !== "approve") {
+    if (decision !== "approve") {
       redirect.searchParams.set("error", "access_denied");
     } else {
       const code = b64url(crypto.randomBytes(32));
