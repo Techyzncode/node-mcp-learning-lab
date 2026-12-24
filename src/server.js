@@ -16,6 +16,10 @@ if (base.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(base.hostn
     base.pathname !== "/" || base.search || base.hash || base.username || base.password) {
   throw new Error("Learning lab requires a loopback HTTP base URL.");
 }
+// OAuth metadata is built from PUBLIC_BASE_URL, so a different PORT sends clients to the wrong server.
+if (Number(base.port || 80) !== PORT) {
+  throw new Error(`PORT (${PORT}) and PUBLIC_BASE_URL (${BASE_URL}) must use the same port. Update both in .env.`);
+}
 // Reject unexpected Host and browser Origin headers (basic DNS-rebinding protection).
 app.use((req, res, next) => {
   const allowedHosts = new Set([base.host, `localhost:${PORT}`, `127.0.0.1:${PORT}`]);
@@ -94,7 +98,8 @@ function createMcpServer() {
 // for each request. This keeps the example simple and avoids shared sessions.
 async function handleMcp(req, res) {
   const authHeader = req.headers.authorization ?? "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  // Auth scheme names are case-insensitive (RFC 9110), so "bearer" must work too.
+  const token = authHeader.match(/^Bearer +(\S+)$/i)?.[1] ?? "";
   if (!oauth.isTokenValid(token)) {
     res.setHeader(
       "WWW-Authenticate",
@@ -130,7 +135,15 @@ app.use((err, _req, res, next) => {
   res.status(500).json({ error: "internal_error" });
 });
 
-app.listen(PORT, "127.0.0.1", () => {
+app.listen(PORT, "127.0.0.1", (error) => {
+  // Express 5 passes startup errors to this callback instead of throwing them.
+  if (error) {
+    console.error(error.code === "EADDRINUSE"
+      ? `EADDRINUSE: port ${PORT} is already in use. Stop the other process, or set PORT and PUBLIC_BASE_URL to a free port in .env.`
+      : error);
+    process.exitCode = 1;
+    return;
+  }
   console.log(`Learning Lab: ${BASE_URL}`);
   console.log(`MCP endpoint: ${BASE_URL}/mcp`);
   console.log(`OAuth metadata: ${BASE_URL}/.well-known/oauth-authorization-server`);

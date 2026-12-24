@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:net";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { executeExpression } from "../src/executor.js";
 import { runDemo } from "../scripts/demo.js";
 
@@ -35,6 +35,25 @@ test("OAuth discovery, PKCE and authenticated MCP end-to-end", { timeout: 20000 
       once(child, "exit").then(([code]) => { throw new Error(`Server exited: ${code}`); })
     ]);
     await runDemo(base, () => {});
+
+    // A second server on a busy port must fail loudly, not print the "running" banner.
+    const start = (env) => spawnSync(process.execPath, ["src/server.js"], {
+      env: { ...process.env, ...env }, encoding: "utf8", timeout: 5000
+    });
+    const busy = start({ PORT: String(port), PUBLIC_BASE_URL: base });
+    assert.equal(busy.status, 1);
+    assert.match(busy.stderr, /EADDRINUSE/);
+    assert.doesNotMatch(busy.stdout, /Learning Lab:/);
+
+    const mismatch = start({ PORT: String(port + 1), PUBLIC_BASE_URL: base });
+    assert.notEqual(mismatch.status, 0);
+    assert.match(mismatch.stderr, /must use the same port/);
+
+    // The demo CLI follows the same port settings as the server.
+    const cli = spawnSync(process.execPath, ["scripts/demo.js"], {
+      env: { ...process.env, PORT: String(port), PUBLIC_BASE_URL: base + "/" }, encoding: "utf8", timeout: 10000
+    });
+    assert.equal(cli.status, 0, cli.stderr);
 
     // Regression cases: malformed or unsafe HTTP requests should be rejected cleanly.
     const request = (path, options) => fetch(base + path, options);

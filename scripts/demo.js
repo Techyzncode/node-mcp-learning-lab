@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 // Only run against your own local learning server. The approval is automated
 // solely to demonstrate the complete demo flow, not a real user's consent.
 export async function runDemo(base = "http://127.0.0.1:3000", log = console.log) {
+  base = base.replace(/\/$/, "");
   const origin = new URL(base);
   assert(["127.0.0.1", "localhost"].includes(origin.hostname));
   assert.equal(origin.protocol, "http:");
@@ -87,5 +88,7 @@ export async function runDemo(base = "http://127.0.0.1:3000", log = console.log)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await runDemo(process.argv[2]);
+  // Same settings as the server, so a custom port in .env works here too.
+  await runDemo(process.argv[2] ?? process.env.PUBLIC_BASE_URL ??
+    `http://127.0.0.1:${process.env.PORT ?? 3000}`);
 }

@@ -9,7 +9,7 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "test": "node --test",
-    "demo": "node scripts/demo.js"
+    "demo": "node --env-file-if-exists=.env scripts/demo.js"
   },
   "engines": {
     "node": ">=22.9.0"
