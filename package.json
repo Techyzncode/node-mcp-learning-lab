@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "An educational Node.js MCP server with Streamable HTTP, OAuth discovery, PKCE S256, and a restricted JavaScript execution tool.",
+  "description": "Learn MCP by building a real Node.js server with Streamable HTTP, OAuth 2.0, PKCE S256, tools, resources, and prompts. An open-source learning lab by TechyznCode.",
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
