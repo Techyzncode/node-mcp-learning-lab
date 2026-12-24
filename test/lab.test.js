@@ -35,6 +35,30 @@ test("OAuth discovery, PKCE and authenticated MCP end-to-end", { timeout: 20000 
       once(child, "exit").then(([code]) => { throw new Error(`Server exited: ${code}`); })
     ]);
     await runDemo(base, () => {});
+
+    // Regression cases: malformed or unsafe HTTP requests should be rejected cleanly.
+    const request = (path, options) => fetch(base + path, options);
+    const invalidJson = await request("/oauth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{"
+    });
+    assert.equal(invalidJson.status, 400);
+    assert.equal((await invalidJson.json()).error, "invalid_request");
+
+    const oversized = await request("/oauth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_name: "a".repeat(33000) })
+    });
+    assert.equal(oversized.status, 413);
+    assert.equal((await oversized.json()).error, "payload_too_large");
+
+    assert.equal((await request("/oauth/authorize/approve", { method: "POST" })).status, 400);
+    assert.equal((await request("/", { headers: { Origin: "https://example.invalid" } })).status, 403);
+    assert.equal((await request("/mcp")).status, 405);
+    assert.equal((await request("/mcp", { method: "DELETE" })).status, 405);
+    assert.equal((await request("/oauth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ redirect_uris: ["https://example.invalid/callback"] })
+    })).status, 400);
   } finally {
     child.kill();
   }
