@@ -384,7 +384,7 @@ Start small. Add one tool at a time, define its input schema, handle errors and 
 | `403` host/origin error | Use the configured loopback URL. Other browser origins are blocked. |
 | `400 invalid_grant` | Check the code, verifier, redirect, client ID, resource, expiry and reuse. |
 | `405 Method Not Allowed` | The lab expects POST on `/mcp`, not a browser GET. |
-| `EADDRINUSE` | Set both PORT and PUBLIC_BASE_URL to a free matching port. |
+| `EADDRINUSE` | Another process is using the port. Stop it, or set both PORT and PUBLIC_BASE_URL to a free matching port in `.env`. `npm run demo` reads the same file. |
 | New tool not found | Restart the server and check the registered tool name. |
 | Token suddenly invalid | Restarting the server clears in-memory OAuth state. |
 
