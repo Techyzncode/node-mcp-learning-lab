@@ -340,6 +340,10 @@ Choose the Streamable HTTP transport and use `http://127.0.0.1:3000/mcp` as the 
 
 </details>
 
+### Wrap a real API
+
+[`src/tools/repo-stats.js`](src/tools/repo-stats.js) calls GitHub's public API (no key needed) and returns live stats. Copy the file, change the URL, the input schema and the returned fields, then register it in `createMcpServer()`. Keep any API key in `.env`, never in code.
+
 ## Fork it and make it yours
 
 You can use this MIT-licensed source code as a starting point. Keep the copyright and MIT permission notice with copies or substantial parts of the software.
