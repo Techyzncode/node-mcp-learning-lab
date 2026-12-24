@@ -1,5 +1,9 @@
 # Node MCP Learning Lab
 
+[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![CI](https://github.com/Techyzncode/node-mcp-learning-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Techyzncode/node-mcp-learning-lab/actions/workflows/ci.yml)
+
+**An open-source educational starting point by TechyznCode.** Learn how MCP works, fork this repository, experiment with the code, and build your own MCP server under the MIT license.
+
 A deliberately small, annotated project for understanding how a remote MCP server fits together:
 
 - MCP over **Streamable HTTP**
@@ -18,6 +22,8 @@ A deliberately small, annotated project for understanding how a remote MCP serve
 Use Node.js 22.9+ (Node 22 LTS recommended).
 
 ```bash
+git clone https://github.com/Techyzncode/node-mcp-learning-lab.git
+cd node-mcp-learning-lab
 npm ci
 cp .env.example .env
 npm start
@@ -256,6 +262,65 @@ Recommended learning order: run the tests, read server.js from the HTTP handler 
 ## 14. Production boundary
 
 Publishing source code on GitHub is different from deploying the service. This local-only lab is deliberately **not** a public ChatGPT MCP connector. For a remote connector, redesign around a real authorization server and authenticated users, HTTPS, current MCP authorization requirements, secure token audience and scope handling, durable storage with cleanup, abuse prevention, origin validation, CSRF protection and reviewed execution isolation. The sample does not implement refresh tokens, production consent, persistent identities, or all client registration/revocation policies.
+
+## 15. Fork it and build your own MCP server
+
+This project is yours to learn from and adapt. You don't need to ask us before cloning or modifying it. Keep the MIT copyright and permission notice with copies or substantial portions of the software.
+
+1. Click **Fork** on [GitHub](https://github.com/Techyzncode/node-mcp-learning-lab), or clone the upstream repository to experiment locally.
+2. Clone your fork, replace YOUR_USERNAME with your GitHub username, and create a feature branch:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/node-mcp-learning-lab.git
+cd node-mcp-learning-lab
+git switch -c feat/my-first-mcp-tool
+npm ci
+```
+
+3. Open `src/server.js` and find `createMcpServer()`. Below the existing tool registration, add a second tool before the function returns the server. The existing imports already include Zod.
+
+```js
+server.registerTool(
+  "greet_user",
+  {
+    description: "Return a personalized greeting.",
+    inputSchema: { name: z.string().min(1).max(80) }
+  },
+  async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}!` }]
+  })
+);
+```
+
+4. Start the server with `npm start`. In another terminal run `npm run demo` to confirm the original client flow is still working. In `scripts/demo.js`, after `client.listTools()`, add a call to your new tool:
+
+```js
+const greeting = await client.callTool({
+  name: "greet_user",
+  arguments: { name: "MCP developer" }
+});
+console.log(greeting.content);
+```
+
+5. Run `npm test`, add an assertion for your new tool, and commit your changes.
+6. Push your branch to your fork with `git push -u origin feat/my-first-mcp-tool`. If your fork has GitHub Actions enabled, CI can run your tests.
+
+### What to build next
+
+- A GitHub issue tool using the GitHub API and narrowly scoped credentials.
+- A task tracker with tools to list and create tasks.
+- A read-only database query tool with strict parameterization and access controls.
+- A documentation assistant exposing your own files as MCP resources.
+
+Start small, use schemas and handle errors. Add authentication and authorization appropriate to the data and operations before exposing any real service. Never publish credentials or expose the local demo OAuth server as a remote production connector. GitHub Actions verifies code; it does not deploy or host the MCP endpoint.
+
+## Contributing
+
+Bug reports, fixes, documentation improvements and educational examples are welcome. Keep changes small, explain what you changed, and make sure `npm test` passes before opening a pull request. Do not include private data, credentials, or real user tokens.
+
+## License
+
+[MIT License](LICENSE) — Copyright (c) 2026 TechyznCode. You may use, copy, modify, distribute and build on this software subject to the license terms. It is provided as-is, without warranty. Third-party dependencies retain their own licenses.
 
 ## Official references
 
